@@ -45,14 +45,16 @@ export function DashboardCharts() {
     }]
   };
 
+  const barColors = ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#ec4899', '#14b8a6', '#f97316', '#06b6d4'];
+
   // Bar Chart Data
   const barData = {
     labels: stats.snippetsPerCollection.map(c => c.collection || "Uncategorized"),
     datasets: [{
       label: 'Snippets',
       data: stats.snippetsPerCollection.map(c => c.count),
-      backgroundColor: '#8b5cf6',
-      borderRadius: 4,
+      backgroundColor: stats.snippetsPerCollection.map((_, i) => barColors[i % barColors.length]),
+      borderRadius: 6,
     }]
   };
 

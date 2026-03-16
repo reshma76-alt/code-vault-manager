@@ -164,7 +164,7 @@ router.get("/stats", async (_req: Request, res: Response) => {
       .orderBy(desc(sql`count(*)`));
 
     const collections = await db.select().from(collectionsTable);
-    const snippetsPerCollection = await Promise.all(
+    const snippetsPerCollectionRaw = await Promise.all(
       collections.map(async (col) => {
         const [{ count }] = await db
           .select({ count: sql<number>`count(*)` })
@@ -173,6 +173,17 @@ router.get("/stats", async (_req: Request, res: Response) => {
         return { collection: col.name, count: Number(count) };
       })
     );
+
+    // Also count snippets with no collection assigned
+    const [{ count: uncategorizedCount }] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(snippetsTable)
+      .where(sql`${snippetsTable.collectionId} IS NULL`);
+
+    const snippetsPerCollection = [
+      ...snippetsPerCollectionRaw,
+      ...(Number(uncategorizedCount) > 0 ? [{ collection: "Uncategorized", count: Number(uncategorizedCount) }] : []),
+    ];
 
     // Last 7 days activity
     const recentActivity = [];
