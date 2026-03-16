@@ -8,7 +8,7 @@ import { useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 export function Sidebar() {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const { filters, setFilters, resetFilters } = useAppStore();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -135,18 +135,20 @@ export function Sidebar() {
           ) : (
             <div className="space-y-1">
               {collections?.map(c => (
-                <Link href="/snippets" onClick={() => { resetFilters(); setFilters({ collection_id: c.id }); }} key={c.id}>
-                  <div className={cn(
-                    "flex items-center justify-between px-3 py-1.5 text-sm rounded-lg transition-all cursor-pointer",
+                <button
+                  key={c.id}
+                  className={cn(
+                    "w-full flex items-center justify-between px-3 py-1.5 text-sm rounded-lg transition-all cursor-pointer text-left",
                     filters.collection_id === c.id ? "bg-secondary text-foreground font-medium" : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground"
-                  )}>
-                    <div className="flex items-center gap-2 truncate">
-                      <div className="w-2 h-2 rounded-full" style={{ backgroundColor: c.color || '#8b5cf6' }} />
-                      <span className="truncate">{c.name}</span>
-                    </div>
-                    <span className="text-xs opacity-50">{c.snippetCount}</span>
+                  )}
+                  onClick={() => { resetFilters(); setFilters({ collection_id: c.id }); navigate("/snippets"); }}
+                >
+                  <div className="flex items-center gap-2 truncate">
+                    <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: c.color || '#8b5cf6' }} />
+                    <span className="truncate">{c.name}</span>
                   </div>
-                </Link>
+                  <span className="text-xs opacity-50 shrink-0">{c.snippetCount}</span>
+                </button>
               ))}
             </div>
           )}
@@ -162,14 +164,16 @@ export function Sidebar() {
           ) : (
             <div className="flex flex-wrap gap-1.5 px-2">
               {tags?.map(t => (
-                <Link href="/snippets" onClick={() => { resetFilters(); setFilters({ tag: t.name }); }} key={t.id}>
-                  <div className={cn(
+                <button
+                  key={t.id}
+                  className={cn(
                     "text-xs px-2.5 py-1 rounded-md transition-all cursor-pointer border",
                     filters.tag === t.name ? "bg-primary text-primary-foreground border-primary" : "bg-background border-border text-muted-foreground hover:border-primary/50 hover:text-foreground"
-                  )}>
-                    #{t.name}
-                  </div>
-                </Link>
+                  )}
+                  onClick={() => { resetFilters(); setFilters({ tag: t.name }); navigate("/snippets"); }}
+                >
+                  #{t.name}
+                </button>
               ))}
             </div>
           )}
