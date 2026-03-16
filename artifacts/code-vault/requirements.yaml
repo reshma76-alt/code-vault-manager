@@ -1,0 +1,12 @@
+packages:
+  "framer-motion": "For page transitions, smooth hover animations, and dynamic presence"
+  "chart.js": "Required for dashboard statistics visualizations"
+  "react-chartjs-2": "React wrapper for Chart.js"
+  "react-syntax-highlighter": "For rendering syntax-highlighted code blocks with beautiful themes"
+  "@types/react-syntax-highlighter": "Type definitions for react-syntax-highlighter"
+  "date-fns": "For human-readable date formatting (e.g. '2 days ago')"
+
+notes:
+  - "Assuming standard Shadcn UI components are available as listed in the directory structure."
+  - "The App will be wrapped in a ThemeProvider to support the requested Dark/Light modes."
+  - "Using wouter for the /shared/:token route and standard view swapping."

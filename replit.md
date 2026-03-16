@@ -1,8 +1,8 @@
-# Workspace
+# Code Vault Manager
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+A professional developer tool for managing code snippets, similar to Snipit.io / GitHub Gists. Built as a full-stack web application with React + Vite frontend and Express backend.
 
 ## Stack
 
@@ -10,87 +10,91 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Node.js version**: 24
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
+- **Frontend**: React 18 + Vite, Tailwind CSS, shadcn/ui, Chart.js, react-chartjs-2, framer-motion, react-syntax-highlighter
 - **API framework**: Express 5
 - **Database**: PostgreSQL + Drizzle ORM
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+
+## Features
+
+- Dashboard with Chart.js charts (language usage doughnut, snippets per collection bar, 7-day activity line)
+- Snippet cards with copy/edit/delete/download/duplicate/favorite actions
+- Advanced search & filters (by title, language, tag, collection, sort)
+- Dark/Light mode theme toggle
+- Toast notifications, confirmation dialogs, tooltip icons
+- File upload with language auto-detection
+- Version history with restore capability
+- Shareable snippet links (read-only view)
+- Export all snippets as JSON / Import from JSON
+- Responsive design
 
 ## Structure
 
 ```text
-artifacts-monorepo/
-├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
-├── lib/                    # Shared libraries
-│   ├── api-spec/           # OpenAPI spec + Orval codegen config
-│   ├── api-client-react/   # Generated React Query hooks
-│   ├── api-zod/            # Generated Zod schemas from OpenAPI
-│   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
+artifacts/
+  api-server/        # Express API server
+    src/routes/
+      snippets.ts    # All snippet CRUD + versions + share + favorites
+      collections.ts # Collections CRUD
+      tags.ts        # Tags CRUD
+      shared.ts      # Read-only shared snippet view
+  code-vault/        # React + Vite frontend
+    src/
+      components/
+        dashboard/   # DashboardCharts.tsx
+        layout/      # Sidebar.tsx, Header.tsx
+        snippets/    # SnippetCard.tsx, SnippetEditorModal.tsx
+      pages/         # Dashboard.tsx, AllSnippets.tsx, SharedSnippet.tsx
+      store/         # app-store.tsx (global state)
+lib/
+  api-spec/          # OpenAPI spec (openapi.yaml) + Orval config
+  api-client-react/  # Generated React Query hooks
+  api-zod/           # Generated Zod schemas
+  db/                # Drizzle ORM schema + DB connection
+    src/schema/
+      snippets.ts
+      collections.ts
+      tags.ts
+      snippet_tags.ts
+      snippet_versions.ts
 ```
 
-## TypeScript & Composite Projects
+## Database Tables
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. This means:
+- `snippets` — code snippets with title, description, code, language, collection_id, is_favorite, share_token
+- `collections` — named collections with color
+- `tags` — unique tags
+- `snippet_tags` — many-to-many join between snippets and tags
+- `snippet_versions` — version history saved before each edit
 
-- **Always typecheck from the root** — run `pnpm run typecheck` (which runs `tsc --build --emitDeclarationOnly`). This builds the full dependency graph so that cross-package imports resolve correctly. Running `tsc` inside a single package will fail if its dependencies haven't been built yet.
-- **`emitDeclarationOnly`** — we only emit `.d.ts` files during typecheck; actual JS bundling is handled by esbuild/tsx/vite...etc, not `tsc`.
-- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array. `tsc --build` uses this to determine build order and skip up-to-date packages.
+## API Endpoints
 
-## Root Scripts
+- `GET/POST /api/snippets` — list (with filters) / create
+- `GET/PUT/DELETE /api/snippets/:id` — get / update / delete
+- `POST /api/snippets/:id/duplicate` — duplicate snippet
+- `POST /api/snippets/:id/favorite` — toggle favorite
+- `GET /api/snippets/:id/share` — get/generate share link
+- `GET /api/snippets/:id/versions` — version history
+- `POST /api/snippets/:id/versions/:versionId/restore` — restore version
+- `GET /api/snippets/stats` — dashboard statistics
+- `GET /api/snippets/export` — export as JSON
+- `POST /api/snippets/import` — import from JSON
+- `GET /api/shared/:token` — read-only shared snippet view
+- `GET/POST /api/collections` — list / create
+- `PUT/DELETE /api/collections/:id` — update / delete
+- `GET/POST /api/tags` — list / create
 
-- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
-- `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
+## Development
 
-## Packages
+```bash
+# Start all services
+pnpm --filter @workspace/api-server run dev  # API server
+pnpm --filter @workspace/code-vault run dev  # Frontend
 
-### `artifacts/api-server` (`@workspace/api-server`)
+# Database
+pnpm --filter @workspace/db run push   # Apply schema
 
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
-
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
-
-### `lib/db` (`@workspace/db`)
-
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
-
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
-
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
-
-### `lib/api-spec` (`@workspace/api-spec`)
-
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
-
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
-
-Run codegen: `pnpm --filter @workspace/api-spec run codegen`
-
-### `lib/api-zod` (`@workspace/api-zod`)
-
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
-
-### `lib/api-client-react` (`@workspace/api-client-react`)
-
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
-
-### `scripts` (`@workspace/scripts`)
-
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+# Code generation
+pnpm --filter @workspace/api-spec run codegen
+```

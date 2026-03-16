@@ -1,22 +1,28 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Code Vault Manager API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: snippets
+    description: Snippet operations
+  - name: collections
+    description: Collection operations
+  - name: tags
+    description: Tag operations
+  - name: versions
+    description: Version history operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +30,443 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /snippets:
+    get:
+      operationId: getSnippets
+      tags: [snippets]
+      summary: Get all snippets
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: language
+          in: query
+          schema:
+            type: string
+        - name: tag
+          in: query
+          schema:
+            type: string
+        - name: collection_id
+          in: query
+          schema:
+            type: integer
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [newest, oldest, favorites]
+        - name: favorites_only
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of snippets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Snippet"
+    post:
+      operationId: createSnippet
+      tags: [snippets]
+      summary: Create a snippet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSnippetInput"
+      responses:
+        "201":
+          description: Created snippet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Snippet"
+
+  /snippets/export:
+    get:
+      operationId: exportSnippets
+      tags: [snippets]
+      summary: Export all snippets as JSON
+      responses:
+        "200":
+          description: Exported snippets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  snippets:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Snippet"
+                  exportedAt:
+                    type: string
+                required:
+                  - snippets
+                  - exportedAt
+
+  /snippets/import:
+    post:
+      operationId: importSnippets
+      tags: [snippets]
+      summary: Import snippets from JSON
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                snippets:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/CreateSnippetInput"
+              required:
+                - snippets
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  imported:
+                    type: integer
+                  message:
+                    type: string
+                required:
+                  - imported
+                  - message
+
+  /snippets/stats:
+    get:
+      operationId: getSnippetStats
+      tags: [snippets]
+      summary: Get statistics for the dashboard
+      responses:
+        "200":
+          description: Statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+
+  /snippets/{id}:
+    get:
+      operationId: getSnippet
+      tags: [snippets]
+      summary: Get a snippet by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Snippet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Snippet"
+        "404":
+          description: Not found
+    put:
+      operationId: updateSnippet
+      tags: [snippets]
+      summary: Update a snippet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSnippetInput"
+      responses:
+        "200":
+          description: Updated snippet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Snippet"
+    delete:
+      operationId: deleteSnippet
+      tags: [snippets]
+      summary: Delete a snippet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required:
+                  - success
+
+  /snippets/{id}/duplicate:
+    post:
+      operationId: duplicateSnippet
+      tags: [snippets]
+      summary: Duplicate a snippet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: Duplicated snippet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Snippet"
+
+  /snippets/{id}/favorite:
+    post:
+      operationId: toggleFavorite
+      tags: [snippets]
+      summary: Toggle favorite status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated snippet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Snippet"
+
+  /snippets/{id}/share:
+    get:
+      operationId: getShareLink
+      tags: [snippets]
+      summary: Get a shareable link token for a snippet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Share link info
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shareToken:
+                    type: string
+                  shareUrl:
+                    type: string
+                required:
+                  - shareToken
+                  - shareUrl
+
+  /snippets/{id}/versions:
+    get:
+      operationId: getSnippetVersions
+      tags: [versions]
+      summary: Get version history for a snippet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Version list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SnippetVersion"
+
+  /snippets/{id}/versions/{versionId}/restore:
+    post:
+      operationId: restoreSnippetVersion
+      tags: [versions]
+      summary: Restore a previous version of a snippet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Restored snippet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Snippet"
+
+  /shared/{token}:
+    get:
+      operationId: getSharedSnippet
+      tags: [snippets]
+      summary: Get a snippet by share token (read-only)
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Snippet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Snippet"
+        "404":
+          description: Not found
+
+  /collections:
+    get:
+      operationId: getCollections
+      tags: [collections]
+      summary: Get all collections
+      responses:
+        "200":
+          description: List of collections
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Collection"
+    post:
+      operationId: createCollection
+      tags: [collections]
+      summary: Create a collection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCollectionInput"
+      responses:
+        "201":
+          description: Created collection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Collection"
+
+  /collections/{id}:
+    put:
+      operationId: updateCollection
+      tags: [collections]
+      summary: Update a collection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCollectionInput"
+      responses:
+        "200":
+          description: Updated collection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Collection"
+    delete:
+      operationId: deleteCollection
+      tags: [collections]
+      summary: Delete a collection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required:
+                  - success
+
+  /tags:
+    get:
+      operationId: getTags
+      tags: [tags]
+      summary: Get all tags
+      responses:
+        "200":
+          description: List of tags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Tag"
+    post:
+      operationId: createTag
+      tags: [tags]
+      summary: Create a tag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTagInput"
+      responses:
+        "201":
+          description: Created tag
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +477,235 @@ components:
       required:
         - status
 
+    Snippet:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        code:
+          type: string
+        language:
+          type: string
+        collectionId:
+          type: integer
+          nullable: true
+        collectionName:
+          type: string
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+        isFavorite:
+          type: boolean
+        shareToken:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - title
+        - code
+        - language
+        - tags
+        - isFavorite
+        - createdAt
+        - updatedAt
+
+    CreateSnippetInput:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        code:
+          type: string
+        language:
+          type: string
+        collectionId:
+          type: integer
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+        - title
+        - code
+        - language
+
+    UpdateSnippetInput:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        code:
+          type: string
+        language:
+          type: string
+        collectionId:
+          type: integer
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+
+    Collection:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        color:
+          type: string
+          nullable: true
+        snippetCount:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - snippetCount
+        - createdAt
+
+    CreateCollectionInput:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        color:
+          type: string
+          nullable: true
+      required:
+        - name
+
+    Tag:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        snippetCount:
+          type: integer
+      required:
+        - id
+        - name
+        - snippetCount
+
+    CreateTagInput:
+      type: object
+      properties:
+        name:
+          type: string
+      required:
+        - name
+
+    SnippetVersion:
+      type: object
+      properties:
+        id:
+          type: integer
+        snippetId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        code:
+          type: string
+        language:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - snippetId
+        - title
+        - code
+        - language
+        - createdAt
+
+    Stats:
+      type: object
+      properties:
+        totalSnippets:
+          type: integer
+        totalCollections:
+          type: integer
+        totalTags:
+          type: integer
+        favoriteCount:
+          type: integer
+        languageBreakdown:
+          type: array
+          items:
+            type: object
+            properties:
+              language:
+                type: string
+              count:
+                type: integer
+            required:
+              - language
+              - count
+        snippetsPerCollection:
+          type: array
+          items:
+            type: object
+            properties:
+              collection:
+                type: string
+              count:
+                type: integer
+            required:
+              - collection
+              - count
+        recentActivity:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+              count:
+                type: integer
+            required:
+              - date
+              - count
+        recentSnippets:
+          type: array
+          items:
+            $ref: "#/components/schemas/Snippet"
+      required:
+        - totalSnippets
+        - totalCollections
+        - totalTags
+        - favoriteCount
+        - languageBreakdown
+        - snippetsPerCollection
+        - recentActivity
+        - recentSnippets
