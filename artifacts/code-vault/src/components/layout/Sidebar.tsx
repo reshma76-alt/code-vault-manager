@@ -167,12 +167,16 @@ export function Sidebar() {
                 <button
                   key={t.id}
                   className={cn(
-                    "text-xs px-2.5 py-1 rounded-md transition-all cursor-pointer border",
+                    "flex items-center gap-1 text-xs px-2.5 py-1 rounded-md transition-all cursor-pointer border",
                     filters.tag === t.name ? "bg-primary text-primary-foreground border-primary" : "bg-background border-border text-muted-foreground hover:border-primary/50 hover:text-foreground"
                   )}
                   onClick={() => { resetFilters(); setFilters({ tag: t.name }); navigate("/snippets"); }}
                 >
                   #{t.name}
+                  <span className={cn(
+                    "text-[10px] font-semibold px-1 rounded",
+                    filters.tag === t.name ? "bg-white/20 text-white" : "bg-muted text-muted-foreground"
+                  )}>{t.snippetCount}</span>
                 </button>
               ))}
             </div>
